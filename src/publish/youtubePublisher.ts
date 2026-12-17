@@ -1,0 +1,29 @@
+import { createReadStream } from 'node:fs';
+import { google, type youtube_v3 } from 'googleapis';
+
+export interface YouTubeMetadata { title: string; description: string; tags: string[]; categoryId?: string; language?: string; }
+export interface YouTubePublishInput { videoPath: string; thumbnailPath?: string; metadata: YouTubeMetadata; publishAt?: string; privacy?: 'public' | 'unlisted' | 'private'; tokenJson?: string; clientSecretJson?: string; }
+export interface YouTubePublishResult { videoId: string; url: string; reused: boolean; privacyStatus?: string; publishAt?: string; }
+
+export class YouTubePublisher {
+  private readonly yt: youtube_v3.Youtube;
+  constructor(tokenJson = process.env.YT_TOKEN_JSON, clientSecretJson = process.env.YT_CLIENT_SECRET_JSON) { this.yt = google.youtube({ version: 'v3', auth: auth(tokenJson, clientSecretJson) }); }
+  async publish(input: YouTubePublishInput): Promise<YouTubePublishResult> {
+    const channel = await this.yt.channels.list({ part: ['contentDetails'], mine: true });
+    const uploads = channel.data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (uploads) {
+      const recent = await this.yt.playlistItems.list({ part: ['snippet'], playlistId: uploads, maxResults: 50 });
+      const duplicate = recent.data.items?.find(item => item.snippet?.title === input.metadata.title.slice(0, 100));
+      const duplicateId = duplicate?.snippet?.resourceId?.videoId;
+      if (duplicateId) return this.status(duplicateId, true);
+    }
+    const scheduled = input.publishAt && Date.parse(input.publishAt) > Date.now() + 10 * 60_000;
+    const status: youtube_v3.Schema$VideoStatus = scheduled ? { privacyStatus: 'private', publishAt: new Date(input.publishAt!).toISOString() } : { privacyStatus: input.privacy ?? 'public' };
+    const uploaded = await this.yt.videos.insert({ part: ['snippet', 'status'], requestBody: { snippet: { title: input.metadata.title.slice(0, 100), description: input.metadata.description, tags: input.metadata.tags, categoryId: input.metadata.categoryId ?? '27', defaultLanguage: input.metadata.language ?? 'en', defaultAudioLanguage: input.metadata.language ?? 'en' }, status }, media: { mimeType: 'video/mp4', body: createReadStream(input.videoPath) } });
+    const videoId = uploaded.data.id; if (!videoId) throw new Error('YouTube upload returned no video id');
+    if (input.thumbnailPath) await this.yt.thumbnails.set({ videoId, media: { mimeType: 'image/jpeg', body: createReadStream(input.thumbnailPath) } });
+    return this.status(videoId, false);
+  }
+  private async status(videoId: string, reused: boolean): Promise<YouTubePublishResult> { const item = (await this.yt.videos.list({ part: ['status'], id: [videoId] })).data.items?.[0]; return { videoId, url: `https://youtu.be/${videoId}`, reused, ...(item?.status?.privacyStatus ? { privacyStatus: item.status.privacyStatus } : {}), ...(item?.status?.publishAt ? { publishAt: item.status.publishAt } : {}) }; }
+}
+function auth(tokenJson?: string, clientSecretJson?: string) { if (!tokenJson) throw new Error('YT_TOKEN_JSON is required'); const token = JSON.parse(tokenJson) as Record<string, string>; const config = clientSecretJson ? JSON.parse(clientSecretJson) as Record<string, any> : {}; const client = token.client_id && token.client_secret ? token : (config.installed ?? config.web ?? config); if (!client.client_id || !client.client_secret || !token.refresh_token) throw new Error('YouTube OAuth requires refresh_token and client_id/client_secret'); const oauth = new google.auth.OAuth2(client.client_id, client.client_secret, 'http://localhost'); oauth.setCredentials({ refresh_token: token.refresh_token }); return oauth; }

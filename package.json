@@ -1,6 +1,6 @@
 {
   "name": "digitaltutorialsvideo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "description": "Code-rendered digital tutorials from transcripts with course support.",
   "type": "module",
@@ -8,16 +8,24 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "plan": "tsx src/cli.ts plan",
-    "ingest": "tsx src/cli.ts ingest"
+    "ingest": "tsx src/cli.ts ingest",
+    "produce": "tsx src/runPipeline.ts"
   },
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "dependencies": {
+    "@remotion/bundler": "^4.0.268",
+    "@remotion/renderer": "^4.0.268",
+    "googleapis": "^144.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.268",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@remotion/cli": "^4.0.268",
     "@types/node": "^22.10.5",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

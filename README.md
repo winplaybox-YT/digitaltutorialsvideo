@@ -11,11 +11,19 @@ A production pipeline for turning owned or licensed transcripts into code-render
 5. Generate Kokoro narration, align words with WhisperX (Whisper fallback), render graphics and code with Remotion, and mux with FFmpeg.
 6. Run QA, create thumbnail/title/description/tags/keywords, then upload, publish, or schedule to the configured YouTube channel.
 
-## Ecosystem boundaries
+## Production pipeline
 
-This repo owns tutorial projects, course/lesson content, scene plans, channel-specific configuration, and the tutorial workflow. It is designed to consume the private `@winplaybox/video-core` package and the public `winplaybox-YT/video-actions` runner instead of copying shared rendering and publishing code.
+The implemented adapters are:
 
-Secrets and private transcripts never belong in Git. Use GitHub Secrets for package access, Kokoro/Whisper runtime configuration, YouTube OAuth, and scheduling credentials. The example manifest contains only synthetic text.
+- `src/audio/kokoroNarrator.ts` + `scripts/kokoro_tts.py`: Kokoro ONNX text-to-WAV narration.
+- `src/audio/whisperxAligner.ts` + `scripts/whisperx_align.py`: WhisperX word-level alignment with Whisper segment fallback and WebVTT output.
+- `src/remotion/TutorialComposition.tsx`: code/tutorial scene composition with timed captions.
+- `src/remotion/renderTutorial.ts`: headless Remotion bundling and H.264 rendering.
+- `src/media/ffmpegPackager.ts`: final MP4 muxing, AAC audio normalization and poster-frame extraction.
+- `src/publish/youtubePublisher.ts`: OAuth upload, title-based idempotency, thumbnail upload and future `publishAt` scheduling.
+- `src/pipeline.ts`: sequential lesson production and complete-course publishing.
+
+Remotion uses `REMOTION_BROWSER_EXECUTABLE` when set, otherwise `/usr/bin/chromium` when available; this avoids depending on a first-run architecture-specific browser download on CI runners.
 
 ## Local quick start
 
@@ -27,14 +35,46 @@ npm run ingest -- content/projects/example.json
 npm run plan -- content/projects/example.json
 ```
 
-The first milestone intentionally makes project selection, rights-aware transcript ingestion, and deterministic scene planning executable before adding heavyweight audio/video dependencies. The next production adapters should implement:
+For the media worker:
 
-- `KokoroNarrator`: transcript -> WAV plus voice metadata.
-- `WhisperXAligner`: WAV -> word/segment timestamps and VTT/SRT.
-- `TutorialComposition`: scene plan -> Remotion composition using `@winplaybox/video-core` contracts.
-- `FfmpegPackager`: render output -> normalized MP4, captions, poster frame and thumbnail inputs.
-- `SeoPackager`: transcript/course context -> title, description, tags, keywords and thumbnail brief with validation.
-- `YoutubePublisher`: reuse the proven `yt-spectrum-pipeline` upload/schedule flow and target channel `UCkhxw_w_p82dtyc-1alyWMQ` through GitHub Secrets.
+```bash
+sudo apt-get install ffmpeg
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-media.txt
+export KOKORO_MODEL_PATH=/models/kokoro-v1.0.onnx
+export KOKORO_VOICES_PATH=/models/voices.bin
+npm run produce -- lesson content/projects/example.json --lesson=lesson-001
+```
+
+Produce and schedule every course lesson sequentially:
+
+```bash
+npm run produce -- course content/projects/example.json --schedule=2027-01-01T12:00:00.000Z
+npm run produce -- course content/projects/example.json --upload --schedule=2027-01-01T12:00:00.000Z
+```
+
+`--upload` is deliberately opt-in. Without it, the pipeline produces local MP4, poster, captions and a manifest for review. With it, each lesson uploads sequentially and uses the lesson order plus the configured interval to calculate future schedule slots.
+
+## YouTube configuration
+
+Use GitHub Secrets or a local `.env` file; never commit tokens or transcripts. Required OAuth values are:
+
+- `YT_TOKEN_JSON`: Google OAuth authorized-user JSON containing `refresh_token`, `client_id`, and `client_secret`, or combine a refresh-token JSON with `YT_CLIENT_SECRET_JSON`.
+- `YT_CLIENT_SECRET_JSON`: optional Google OAuth client JSON when the token does not include client credentials.
+- `YT_TOKEN_DIGITAL_TUTORIALS`: the GitHub Actions secret name used by the manual production workflow for the configured channel `UCkhxw_w_p82dtyc-1alyWMQ`.
+
+The GitHub Actions workflow `.github/workflows/produce-course.yml` supports `workflow_dispatch`, course manifest selection, review-only rendering, and opt-in upload/scheduling. It installs FFmpeg and the Python media adapters, then stores `output/` as an artifact.
+
+## Ecosystem boundaries
+
+This repo owns tutorial projects, course/lesson content, scene plans, channel-specific configuration, and the tutorial workflow. It is designed to consume the private `@winplaybox/video-core` package and the public `winplaybox-YT/video-actions` runner instead of copying shared rendering and publishing code.
+
+Secrets and private transcripts never belong in Git. The example manifest contains only synthetic text.
+
+## Validation status
+
+The repository passes strict TypeScript checks, unit tests, Python syntax checks, and FFmpeg availability checks. An offline end-to-end smoke render produced a 24-second 1920×1080 H.264/AAC MP4 and a JPEG poster frame; it used synthetic sine-wave audio rather than Kokoro and therefore does not replace a real model-backed production run.
 
 ## Copyright boundary
 
