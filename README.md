@@ -82,6 +82,14 @@ Use `--print-token` only if you intentionally need to inspect the sensitive toke
 
 The GitHub Actions workflow `.github/workflows/produce-course.yml` supports `workflow_dispatch`, course manifest selection, review-only rendering, and opt-in upload/scheduling. It installs FFmpeg and the Python media adapters, then stores `output/` as an artifact.
 
+### Creator Intelligence connection boundary
+
+The Creator Intelligence workspace currently shows **Digital Tutorials** as connected with channel ID `UCkhxw_w_p82dtyc-1alyWMQ`. Its backend stores the access and refresh tokens encrypted at rest. The connections API returns channel metadata and status, not token material, and there is no supported token-export endpoint. GitHub Secrets are also write-only, so an existing secret cannot be recovered through the CLI or API.
+
+Creator Intelligence does contain a YouTube publishing worker. Its queue accepts metadata and a `video_path`, then the worker refreshes the stored channel credential and uploads from a server-local path under `YOUTUBE_UPLOAD_ROOT`. The current public queue does not accept a GitHub Actions MP4 upload or provide a server-to-server publishing credential for this repository. Do not attempt to decrypt or copy the Creator Intelligence database token into this project.
+
+There are two supported production choices. The current implementation uses a separate Google OAuth Desktop flow and stores the resulting authorized-user token in `YT_TOKEN_DIGITAL_TUTORIALS`. A future Creator Intelligence bridge can accept an authenticated artifact upload, create a workspace queue item, and let its worker publish with the already-connected channel. That bridge must be added and deployed in Creator Intelligence; it should never return the refresh token to GitHub Actions.
+
 ## Ecosystem boundaries
 
 This repo owns tutorial projects, course/lesson content, scene plans, channel-specific configuration, and the tutorial workflow. It is designed to consume the private `@winplaybox/video-core` package and the public `winplaybox-YT/video-actions` runner instead of copying shared rendering and publishing code.
