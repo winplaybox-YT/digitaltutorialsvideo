@@ -14,3 +14,6 @@ output/
 *.onnx
 *.bin
 content/private/
+
+__pycache__/
+*.py[cod]
