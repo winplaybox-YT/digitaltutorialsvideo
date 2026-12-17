@@ -1,0 +1,14 @@
+node_modules/
+dist/
+artifacts/
+output/
+.env
+.env.*
+!.env.example
+*.wav
+*.mp3
+*.mp4
+*.webm
+*.srt
+*.vtt
+content/private/

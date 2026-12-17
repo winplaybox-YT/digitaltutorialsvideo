@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "typescript-foundations-lesson-001",
+  "mode": "course",
+  "channel": { "id": "UCkhxw_w_p82dtyc-1alyWMQ", "name": "Digital Tutorials" },
+  "courseId": "typescript-foundations",
+  "lessonId": "lesson-001",
+  "course": {
+    "id": "typescript-foundations",
+    "title": "TypeScript Foundations",
+    "description": "A practical, code-rendered course for learning TypeScript fundamentals through small, repeatable projects.",
+    "language": "en",
+    "lessons": [
+      {
+        "id": "lesson-001",
+        "title": "Your First TypeScript Function",
+        "order": 1,
+        "transcript": "In this lesson, we will build a typed function and see why explicit types make code easier to maintain. Start by creating a new TypeScript file. Then define a function that accepts a name and returns a greeting. Finally, run the compiler and inspect the generated JavaScript.",
+        "rights": { "confirmed": true, "basis": "original", "note": "Example transcript written for this repository; replace with owned or licensed material before production rendering." },
+        "status": "draft",
+        "youtube": { "privacy": "private" }
+      }
+    ]
+  },
+  "production": { "voice": "kokoro", "alignment": "whisperx", "renderer": "remotion", "muxer": "ffmpeg" }
+}

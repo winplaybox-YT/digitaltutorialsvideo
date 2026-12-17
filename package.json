@@ -1,0 +1,25 @@
+{
+  "name": "digitaltutorialsvideo",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Code-rendered digital tutorials from transcripts with course support.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "plan": "tsx src/cli.ts plan",
+    "ingest": "tsx src/cli.ts ingest"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
