@@ -9,7 +9,8 @@
     "test": "vitest run",
     "plan": "tsx src/cli.ts plan",
     "ingest": "tsx src/cli.ts ingest",
-    "produce": "tsx src/runPipeline.ts"
+    "produce": "tsx src/runPipeline.ts",
+    "youtube:auth": "tsx scripts/youtube_auth.ts"
   },
   "engines": { "node": ">=20" },
   "dependencies": {

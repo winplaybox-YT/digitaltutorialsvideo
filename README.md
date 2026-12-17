@@ -64,6 +64,22 @@ Use GitHub Secrets or a local `.env` file; never commit tokens or transcripts. R
 - `YT_CLIENT_SECRET_JSON`: optional Google OAuth client JSON when the token does not include client credentials.
 - `YT_TOKEN_DIGITAL_TUTORIALS`: the GitHub Actions secret name used by the manual production workflow for the configured channel `UCkhxw_w_p82dtyc-1alyWMQ`.
 
+### First-time YouTube authorization
+
+GitHub secret values are write-only; they cannot be recovered or printed later. For first-time setup, download the OAuth Desktop client JSON from Google Cloud Console and save it locally as `client_secret.json` (never commit it). Then run this from the repository root on a computer where you can open a browser:
+
+```bash
+npm run youtube:auth -- --set-github-secret
+```
+
+The script opens/prints a Google consent URL, listens on `127.0.0.1:53682`, verifies that the authorized channel is `UCkhxw_w_p82dtyc-1alyWMQ`, saves a `600`-permission token file under `.secrets/`, and sets `YT_TOKEN_DIGITAL_TUTORIALS` through the GitHub CLI. Set the client JSON separately without displaying it:
+
+```bash
+gh secret set YT_CLIENT_SECRET_JSON --repo winplaybox-YT/digitaltutorialsvideo < client_secret.json
+```
+
+Use `--print-token` only if you intentionally need to inspect the sensitive token in the terminal. Prefer the file/secret flow above.
+
 The GitHub Actions workflow `.github/workflows/produce-course.yml` supports `workflow_dispatch`, course manifest selection, review-only rendering, and opt-in upload/scheduling. It installs FFmpeg and the Python media adapters, then stores `output/` as an artifact.
 
 ## Ecosystem boundaries
