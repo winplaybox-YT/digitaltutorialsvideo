@@ -15,6 +15,11 @@ on:
         description: ISO start time; leave blank for immediate/private policy
         required: false
         default: ''
+      playlist_id:
+        description: Optional YouTube playlist ID; leave blank to add videos to no selected playlist
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -36,6 +41,7 @@ jobs:
           KOKORO_VOICES_PATH: ${{ secrets.KOKORO_VOICES_PATH }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_DIGITAL_TUTORIALS }}
           YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
+          YOUTUBE_PLAYLIST_ID: ${{ inputs.playlist_id }}
         run: npm run produce -- course "${{ inputs.project }}" ${{ inputs.upload && '--upload' || '' }} ${{ inputs.schedule != '' && format('--schedule={0}', inputs.schedule) || '' }}
       - uses: actions/upload-artifact@v4
         with: { name: digital-tutorial-course-output, path: output/ }

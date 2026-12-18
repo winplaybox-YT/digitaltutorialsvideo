@@ -4,12 +4,11 @@ A production pipeline for turning owned or licensed transcripts into code-render
 
 ## Product flow
 
-1. Choose **single video** or **course**.
-2. For a course, select an existing course or create a new course.
-3. Paste one lesson transcript at a time and confirm the transcript is original, licensed, public-domain, or permission-granted.
-4. Plan scenes deterministically: hook, concepts/code, recap, and CTA.
-5. Generate Kokoro narration, align words with WhisperX (Whisper fallback), render graphics and code with Remotion, and mux with FFmpeg.
-6. Run QA, create thumbnail/title/description/tags/keywords, then upload, publish, or schedule to the configured YouTube channel.
+1. Prepare a single lesson or a course manifest; a course is a production grouping, not a YouTube playlist.
+2. Paste one lesson transcript at a time and confirm the transcript is original, licensed, public-domain, or permission-granted.
+3. Plan scenes deterministically: hook, concepts/code, recap, and CTA.
+4. Generate Kokoro narration, align words with WhisperX (Whisper fallback), render graphics and code with Remotion, and mux with FFmpeg.
+5. Run QA and create the publishing metadata. When uploading, optionally select an existing YouTube playlist; leaving it blank does not add the video to a selected playlist.
 
 ## Production pipeline
 
@@ -21,6 +20,7 @@ The implemented adapters are:
 - `src/remotion/renderTutorial.ts`: headless Remotion bundling and H.264 rendering.
 - `src/media/ffmpegPackager.ts`: final MP4 muxing, AAC audio normalization and poster-frame extraction.
 - `src/publish/youtubePublisher.ts`: OAuth upload, title-based idempotency, thumbnail upload and future `publishAt` scheduling.
+- `src/youtubePlaylists.ts`: lists the connected channel's YouTube playlists and provides an optional terminal selector.
 - `src/pipeline.ts`: sequential lesson production and complete-course publishing.
 
 Remotion uses `REMOTION_BROWSER_EXECUTABLE` when set, otherwise `/usr/bin/chromium` when available; this avoids depending on a first-run architecture-specific browser download on CI runners.
@@ -81,6 +81,8 @@ gh secret set YT_CLIENT_SECRET_JSON --repo winplaybox-YT/digitaltutorialsvideo <
 Use `--print-token` only if you intentionally need to inspect the sensitive token in the terminal. Prefer the file/secret flow above.
 
 The GitHub Actions workflow `.github/workflows/produce-course.yml` supports `workflow_dispatch`, course manifest selection, review-only rendering, and opt-in upload/scheduling. It installs FFmpeg and the Python media adapters, then stores `output/` as an artifact.
+
+List and optionally select a playlist locally with `npm run youtube:playlists -- [project.json]`. In GitHub Actions, set the optional `playlist_id` input to the ID shown by that command; leave it blank to avoid explicitly adding the upload to any playlist. GitHub Actions workflow inputs cannot dynamically populate a dropdown from the YouTube API, so the playlist list is fetched by the command and the workflow input accepts the selected ID.
 
 ### Creator Intelligence connection boundary
 

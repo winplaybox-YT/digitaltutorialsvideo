@@ -16,7 +16,7 @@ if (command === 'plan') {
   console.log(`Planned ${output.scenes.length} scenes -> ${out}`);
 } else if (command === 'ingest') {
   const project = validateProject(JSON.parse(await readFile(file, 'utf8')));
-  console.log(JSON.stringify({ projectId: project.id, mode: project.mode, next: project.mode === 'course' ? 'select-or-create-course' : 'paste-single-video-transcript' }, null, 2));
+  console.log(JSON.stringify({ projectId: project.id, mode: project.mode, next: 'confirm-transcript-rights', youtubePlaylistSelection: 'optional' }, null, 2));
 } else {
   console.error('Usage: npm run ingest -- <project.json> | npm run plan -- <project.json>');
   process.exitCode = 1;

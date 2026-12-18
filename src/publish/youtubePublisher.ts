@@ -2,12 +2,25 @@ import { createReadStream } from 'node:fs';
 import { google, type youtube_v3 } from 'googleapis';
 
 export interface YouTubeMetadata { title: string; description: string; tags: string[]; categoryId?: string; language?: string; }
-export interface YouTubePublishInput { videoPath: string; thumbnailPath?: string; metadata: YouTubeMetadata; publishAt?: string; privacy?: 'public' | 'unlisted' | 'private'; tokenJson?: string; clientSecretJson?: string; }
-export interface YouTubePublishResult { videoId: string; url: string; reused: boolean; privacyStatus?: string; publishAt?: string; }
+export interface YouTubePlaylist { id: string; title: string; }
+export interface YouTubePublishInput { videoPath: string; thumbnailPath?: string; metadata: YouTubeMetadata; publishAt?: string; privacy?: 'public' | 'unlisted' | 'private'; playlistId?: string; tokenJson?: string; clientSecretJson?: string; }
+export interface YouTubePublishResult { videoId: string; url: string; reused: boolean; privacyStatus?: string; publishAt?: string; playlistId?: string; }
 
 export class YouTubePublisher {
   private readonly yt: youtube_v3.Youtube;
   constructor(tokenJson = process.env.YT_TOKEN_JSON, clientSecretJson = process.env.YT_CLIENT_SECRET_JSON) { this.yt = google.youtube({ version: 'v3', auth: auth(tokenJson, clientSecretJson) }); }
+  async listPlaylists(): Promise<YouTubePlaylist[]> {
+    const playlists: YouTubePlaylist[] = [];
+    let pageToken: string | undefined;
+    do {
+      const response = await this.yt.playlists.list({ part: ['snippet'], mine: true, maxResults: 50, ...(pageToken ? { pageToken } : {}) });
+      for (const item of response.data.items ?? []) {
+        if (item.id && item.snippet?.title) playlists.push({ id: item.id, title: item.snippet.title });
+      }
+      pageToken = response.data.nextPageToken ?? undefined;
+    } while (pageToken);
+    return playlists;
+  }
   async publish(input: YouTubePublishInput): Promise<YouTubePublishResult> {
     const channel = await this.yt.channels.list({ part: ['contentDetails'], mine: true });
     const uploads = channel.data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
@@ -15,14 +28,26 @@ export class YouTubePublisher {
       const recent = await this.yt.playlistItems.list({ part: ['snippet'], playlistId: uploads, maxResults: 50 });
       const duplicate = recent.data.items?.find(item => item.snippet?.title === input.metadata.title.slice(0, 100));
       const duplicateId = duplicate?.snippet?.resourceId?.videoId;
-      if (duplicateId) return this.status(duplicateId, true);
+      if (duplicateId) {
+        if (input.playlistId) await this.ensureInPlaylist(duplicateId, input.playlistId);
+        return { ...await this.status(duplicateId, true), ...(input.playlistId ? { playlistId: input.playlistId } : {}) };
+      }
     }
     const scheduled = input.publishAt && Date.parse(input.publishAt) > Date.now() + 10 * 60_000;
     const status: youtube_v3.Schema$VideoStatus = scheduled ? { privacyStatus: 'private', publishAt: new Date(input.publishAt!).toISOString() } : { privacyStatus: input.privacy ?? 'public' };
     const uploaded = await this.yt.videos.insert({ part: ['snippet', 'status'], requestBody: { snippet: { title: input.metadata.title.slice(0, 100), description: input.metadata.description, tags: input.metadata.tags, categoryId: input.metadata.categoryId ?? '27', defaultLanguage: input.metadata.language ?? 'en', defaultAudioLanguage: input.metadata.language ?? 'en' }, status }, media: { mimeType: 'video/mp4', body: createReadStream(input.videoPath) } });
     const videoId = uploaded.data.id; if (!videoId) throw new Error('YouTube upload returned no video id');
     if (input.thumbnailPath) await this.yt.thumbnails.set({ videoId, media: { mimeType: 'image/jpeg', body: createReadStream(input.thumbnailPath) } });
-    return this.status(videoId, false);
+    if (input.playlistId) await this.ensureInPlaylist(videoId, input.playlistId);
+    return { ...await this.status(videoId, false), ...(input.playlistId ? { playlistId: input.playlistId } : {}) };
+  }
+  private async ensureInPlaylist(videoId: string, playlistId: string): Promise<void> {
+    const existing = await this.yt.playlistItems.list({ part: ['contentDetails'], playlistId, videoId, maxResults: 1 });
+    if (existing.data.items?.length) return;
+    await this.yt.playlistItems.insert({
+      part: ['snippet'],
+      requestBody: { snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } }
+    });
   }
   private async status(videoId: string, reused: boolean): Promise<YouTubePublishResult> { const item = (await this.yt.videos.list({ part: ['status'], id: [videoId] })).data.items?.[0]; return { videoId, url: `https://youtu.be/${videoId}`, reused, ...(item?.status?.privacyStatus ? { privacyStatus: item.status.privacyStatus } : {}), ...(item?.status?.publishAt ? { publishAt: item.status.publishAt } : {}) }; }
 }

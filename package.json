@@ -10,7 +10,8 @@
     "plan": "tsx src/cli.ts plan",
     "ingest": "tsx src/cli.ts ingest",
     "produce": "tsx src/runPipeline.ts",
-    "youtube:auth": "tsx scripts/youtube_auth.ts"
+    "youtube:auth": "tsx scripts/youtube_auth.ts",
+    "youtube:playlists": "tsx src/youtubePlaylists.ts"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
