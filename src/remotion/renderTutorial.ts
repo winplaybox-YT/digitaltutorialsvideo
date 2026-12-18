@@ -1,6 +1,7 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { cpus } from 'node:os';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import type { TutorialVideoProps } from './TutorialVideo.js';
@@ -33,7 +34,8 @@ export async function renderTutorialVideo(input: RenderInput): Promise<RenderRes
       crf: 20,
       outputLocation: temp,
       overwrite: true,
-      ...(input.concurrency ? { concurrency: input.concurrency } : {}),
+      // Remotion defaults to half the cores; the GitHub runner renders ~1.5-2x faster using all of them.
+      concurrency: input.concurrency ?? (Number(process.env.RENDER_CONCURRENCY) || Math.max(1, cpus().length)),
       onProgress: ({ progress }) => input.onProgress?.(progress),
     });
     await rename(temp, input.outputPath);
