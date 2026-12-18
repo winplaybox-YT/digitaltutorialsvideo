@@ -52,8 +52,8 @@ export type Lesson = z.infer<typeof Lesson>;
 export type Course = z.infer<typeof Course>;
 export type Project = z.infer<typeof Project>;
 
-export type SceneKind = 'hook' | 'concept' | 'code' | 'diagram' | 'recap' | 'cta';
-export interface ScenePlan { id: string; kind: SceneKind; title: string; sourceText: string; durationHintSeconds: number; }
+export type LegacySceneKind = 'hook' | 'concept' | 'code' | 'diagram' | 'recap' | 'cta';
+export interface ScenePlan { id: string; kind: LegacySceneKind; title: string; sourceText: string; durationHintSeconds: number; }
 
 export function validateProject(input: unknown): Project {
   return Project.parse(input);

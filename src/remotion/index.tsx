@@ -1,10 +1,24 @@
 import { Composition } from 'remotion';
 import React from 'react';
-import { TutorialComposition, type TutorialCompositionProps } from './TutorialComposition';
+import { TutorialThumbnail, TutorialVideo, type TutorialVideoProps } from './TutorialVideo';
 
 export const FPS = 30;
 export const compositionId = 'DigitalTutorial';
-export const calculateDurationInFrames = (props: TutorialCompositionProps) => Math.max(1, Math.ceil(props.scenes.reduce((n, scene) => n + scene.durationHintSeconds, 0) * FPS));
+export const thumbnailId = 'DigitalTutorialThumbnail';
+export const durationInFrames = (props: Pick<TutorialVideoProps, 'timings'>) => Math.max(FPS, Math.ceil(props.timings.duration * FPS) + Math.round(FPS * 0.5));
 
-export const RemotionRoot: React.FC = () => <Composition<any, TutorialCompositionProps> id={compositionId} component={TutorialComposition} durationInFrames={FPS * 30} fps={FPS} width={1920} height={1080} defaultProps={{ scenes: [], captions: [], title: 'Digital Tutorial' }} calculateMetadata={({ props }) => ({ durationInFrames: calculateDurationInFrames(props) })} />;
+const sample: TutorialVideoProps = {
+  script: { title: 'Digital Tutorial', summary: '', language: 'en', tags: [], scenes: [
+    { id: 'title-1', kind: 'title', title: 'Digital Tutorial', narration: 'Welcome.' },
+    { id: 'cta-1', kind: 'cta', heading: 'Keep building', narration: 'Subscribe.' },
+  ] },
+  timings: { duration: 6, segments: [{ id: 'title-1', start: 0, end: 3, sentences: [] }, { id: 'cta-1', start: 3, end: 6, sentences: [] }] },
+  captions: [],
+  chapters: [],
+};
+
+export const RemotionRoot: React.FC = () => <>
+  <Composition<any, TutorialVideoProps> id={compositionId} component={TutorialVideo} durationInFrames={FPS * 6} fps={FPS} width={1920} height={1080} defaultProps={sample} calculateMetadata={({ props }) => ({ durationInFrames: durationInFrames(props) })} />
+  <Composition id={thumbnailId} component={TutorialThumbnail} durationInFrames={1} fps={FPS} width={1280} height={720} defaultProps={{ title: 'Digital Tutorial' }} />
+</>;
 export default RemotionRoot;

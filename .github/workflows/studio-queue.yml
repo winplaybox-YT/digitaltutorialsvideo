@@ -1,0 +1,28 @@
+name: studio-queue
+# Safety net: starts Digital Tutorial requests waiting in Creator (one render per channel at a time) when Creator
+# could not start the run itself (no GitHub token with actions: write on the API) or a run crashed.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  id-token: write
+concurrency:
+  group: studio-queue
+  cancel-in-progress: false
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+      - env:
+          CREATOR_API_URL: ${{ vars.CREATOR_API_URL || 'https://creator-api.winplaybox.in' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run creator -- dispatch || echo "::warning::Creator queue not reachable"

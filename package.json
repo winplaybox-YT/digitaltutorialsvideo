@@ -11,9 +11,14 @@
     "ingest": "tsx src/cli.ts ingest",
     "produce": "tsx src/runPipeline.ts",
     "youtube:auth": "tsx scripts/youtube_auth.ts",
-    "youtube:playlists": "tsx src/youtubePlaylists.ts"
+    "youtube:playlists": "tsx src/youtubePlaylists.ts",
+    "tutorial": "tsx src/cli.ts transcript",
+    "creator": "tsx src/creator/run.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@remotion/bundler": "^4.0.268",
     "@remotion/renderer": "^4.0.268",

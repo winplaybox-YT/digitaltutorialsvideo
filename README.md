@@ -1,6 +1,42 @@
 # Digital Tutorials Video
 
-A production pipeline for turning owned or licensed transcripts into code-rendered tutorial videos and reusable courses. The output is deterministic React/Remotion video—not AI-generated footage.
+Paste a lesson transcript, get a detailed explainer video: every point the speaker makes is shown on screen, and code is typed out with syntax highlighting and line-by-line focus. Output is deterministic React/Remotion video (no AI footage), narrated with Kokoro.
+
+## How it runs in production (creator.winplaybox.in)
+
+1. Super admin → **Digital Tutorials** (Creator Intelligence, admin 2FA): pick the channel and one of its YouTube playlists, paste the transcript (timestamps optional, ``` code blocks welcome), confirm the rights, press **Render**.
+2. Creator queues the request and starts `.github/workflows/studio.yml` here (or `studio-queue.yml` picks it up within 10 minutes).
+3. The run logs in to Creator with its **GitHub OIDC token** (no secrets in this repo), fetches the transcript, asks Creator's AI keys for the scene plan (optional; falls back to the deterministic planner), narrates, renders, and sends the MP4, thumbnail, captions and metadata back.
+4. Creator shows the preview. **Review first** is the default: nothing goes to YouTube until the admin presses **Approve & upload**. Creator then uploads with the channel's stored OAuth token (tokens never leave Creator), sets the thumbnail, uploads captions and adds the video to the chosen playlist.
+
+## What the video shows
+
+`src/planner.ts` (deterministic) and `src/enrich.ts` (AI, validated) turn the transcript into a `TutorialScript` (`src/script.ts`) of scenes, each with its exact narration and a visual:
+
+| Scene | Used when the speaker… | On screen |
+| --- | --- | --- |
+| `code` | writes or explains code (``` blocks, or code the AI reconstructs from the explanation) | editor window, typed with syntax highlighting, focus band + notes moving to the lines being discussed, optional output |
+| `terminal` | runs commands (`npm install …`, `git commit …`) | terminal, typed commands + output |
+| `steps` | gives an ordered procedure (first / then / finally) | numbered checklist that advances with the voice |
+| `diagram` | describes a flow (A -> B -> C) | boxes and animated arrows |
+| `comparison` | contrasts two things (X vs Y) | two columns |
+| `definition` | explains a term (X is …) | term, meaning, example |
+| `concept` | anything else | heading, bullets revealed sentence by sentence, key-term chips |
+| `title` / `recap` / `cta` | intro, takeaways, subscribe + next lesson | |
+
+Narration is synthesised scene by scene (`scripts/kokoro_tts.py --segments-json`), so each scene lasts exactly as long as its narration and captions are word-highlighted without forced alignment. Chapters (0:00 …) go into the description; the thumbnail is rendered from the lesson title.
+
+## Commands
+
+```bash
+npm install
+npm run check && npm test
+npm run tutorial -- content/samples/express-api.txt --title="Build your first Express API" --plan-only   # see the scene plan
+npm run smoke                       # full render with silent narration (needs Chrome + FFmpeg)
+# real narration:
+pip install -r requirements-media.txt   # + Kokoro model files, see studio.yml
+KOKORO_MODEL_PATH=... KOKORO_VOICES_PATH=... npm run tutorial -- my-transcript.txt --title="..."
+```
 
 ## Product flow
 
