@@ -10,6 +10,7 @@ export interface CreatorIntelligencePublishInput {
   tags: string[];
   scheduledAt?: string;
   privacyStatus?: 'private' | 'unlisted' | 'public';
+  playlistId?: string;
   categoryId?: string;
   madeForKids?: boolean;
   idempotencyKey?: string;
@@ -22,6 +23,8 @@ export interface CreatorIntelligencePublishResult {
   scheduledAt?: string;
   duplicate?: boolean;
 }
+
+export interface CreatorIntelligencePlaylist { id: string; title: string; }
 
 export class CreatorIntelligencePublisher {
   private readonly baseUrl: string;
@@ -41,6 +44,25 @@ export class CreatorIntelligencePublisher {
     this.adminToken = adminToken;
   }
 
+  async listPlaylists(workspaceId: string, channelId: string): Promise<CreatorIntelligencePlaylist[]> {
+    const params = new URLSearchParams({ workspace_id: workspaceId, channel_id: channelId });
+    const response = await fetch(`${this.baseUrl}/v1/admin/youtube/playlists?${params}`, {
+      headers: { Authorization: `Bearer ${this.accessToken}`, 'X-Admin-Token': this.adminToken },
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = typeof body?.detail === 'string' ? body.detail : `HTTP ${response.status}`;
+      throw new Error(`Creator Intelligence playlist lookup failed: ${detail}`);
+    }
+    if (!Array.isArray(body)) throw new Error('Creator Intelligence returned an invalid playlist response');
+    return body.map((playlist: unknown) => {
+      if (!playlist || typeof playlist !== 'object' || !('id' in playlist) || !('title' in playlist)) {
+        throw new Error('Creator Intelligence returned an invalid playlist');
+      }
+      return { id: String(playlist.id), title: String(playlist.title) };
+    });
+  }
+
   async publish(input: CreatorIntelligencePublishInput): Promise<CreatorIntelligencePublishResult> {
     const form = new FormData();
     form.set('workspace_id', input.workspaceId);
@@ -49,6 +71,7 @@ export class CreatorIntelligencePublisher {
     form.set('description', input.description);
     form.set('tags', JSON.stringify(input.tags));
     form.set('privacy_status', input.privacyStatus ?? 'private');
+    if (input.playlistId) form.set('playlist_id', input.playlistId);
     form.set('category_id', input.categoryId ?? '27');
     form.set('made_for_kids', String(input.madeForKids ?? false));
     if (input.scheduledAt) form.set('scheduled_at', input.scheduledAt);

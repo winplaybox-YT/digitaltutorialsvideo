@@ -9,7 +9,7 @@ import { FfmpegPackager } from './media/ffmpegPackager.js';
 import { YouTubePublisher } from './publish/youtubePublisher.js';
 import { CreatorIntelligencePublisher } from './publish/creatorIntelligencePublisher.js';
 
-export interface PipelineOptions { outputRoot?: string; upload?: boolean; scheduleStart?: string; intervalMinutes?: number; }
+export interface PipelineOptions { outputRoot?: string; upload?: boolean; scheduleStart?: string; intervalMinutes?: number; playlistId?: string; }
 export async function produceLesson(project: Project, lesson: Lesson, options: PipelineOptions = {}) {
   const root = resolve(options.outputRoot ?? 'output', project.id, lesson.id); await mkdir(root, { recursive: true });
   const scenes = planLesson(lesson);
@@ -24,9 +24,9 @@ export async function produceLesson(project: Project, lesson: Lesson, options: P
     if (process.env.PUBLISH_VIA_CREATOR_INTELLIGENCE === 'true') {
       const workspaceId = process.env.CREATOR_INTELLIGENCE_WORKSPACE_ID;
       if (!workspaceId) throw new Error('CREATOR_INTELLIGENCE_WORKSPACE_ID is required when Creator Intelligence publishing is enabled');
-      published = await new CreatorIntelligencePublisher().publish({ videoPath: packaged.outputMp4, ...(packaged.posterJpg ? { thumbnailPath: packaged.posterJpg } : {}), workspaceId, channelId: project.channel.id, title: metadata.title, description: metadata.description, tags: metadata.tags, ...(scheduled ? { scheduledAt: scheduled } : {}), privacyStatus: lesson.youtube.privacy, idempotencyKey: `${project.id}:${lesson.id}` });
+      published = await new CreatorIntelligencePublisher().publish({ videoPath: packaged.outputMp4, ...(packaged.posterJpg ? { thumbnailPath: packaged.posterJpg } : {}), workspaceId, channelId: project.channel.id, title: metadata.title, description: metadata.description, tags: metadata.tags, ...(scheduled ? { scheduledAt: scheduled } : {}), privacyStatus: lesson.youtube.privacy, ...(options.playlistId ? { playlistId: options.playlistId } : {}), idempotencyKey: `${project.id}:${lesson.id}` });
     } else {
-      published = await new YouTubePublisher().publish({ videoPath: packaged.outputMp4, ...(packaged.posterJpg ? { thumbnailPath: packaged.posterJpg } : {}), metadata, ...(scheduled ? { publishAt: scheduled } : {}), privacy: lesson.youtube.privacy });
+      published = await new YouTubePublisher().publish({ videoPath: packaged.outputMp4, ...(packaged.posterJpg ? { thumbnailPath: packaged.posterJpg } : {}), metadata, ...(scheduled ? { publishAt: scheduled } : {}), privacy: lesson.youtube.privacy, ...(options.playlistId ? { playlistId: options.playlistId } : {}) });
     }
   }
   const manifest = { projectId: project.id, lessonId: lesson.id, scenes, narration, alignment: { engine: alignment.engine, vttPath: alignment.vttPath }, rendered, packaged, ...(published ? { published } : {}) };
