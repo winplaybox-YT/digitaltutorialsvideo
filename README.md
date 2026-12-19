@@ -5,7 +5,7 @@ Paste a lesson transcript, get a detailed explainer video: every point the speak
 ## How it runs in production (creator.winplaybox.in)
 
 1. Super admin → **Digital Tutorials** (Creator Intelligence, admin 2FA): pick the channel and one of its YouTube playlists, paste the transcript (timestamps optional, ``` code blocks welcome), confirm the rights, press **Render**.
-2. Creator queues the request and starts `.github/workflows/studio.yml` here (or `studio-queue.yml` picks it up within 10 minutes).
+2. Creator queues the request and starts `.github/workflows/studio.yml` here (or `studio-queue.yml` picks it up within the hour).
 3. The run logs in to Creator with its **GitHub OIDC token** (no secrets in this repo), fetches the transcript, asks Creator's AI keys for the scene plan (optional; falls back to the deterministic planner), narrates, renders, and sends the MP4, thumbnail, captions and metadata back.
 4. Creator shows the preview. **Review first** is the default: nothing goes to YouTube until the admin presses **Approve & upload**. Creator then uploads with the channel's stored OAuth token (tokens never leave Creator), sets the thumbnail, uploads captions and adds the video to the chosen playlist.
 
