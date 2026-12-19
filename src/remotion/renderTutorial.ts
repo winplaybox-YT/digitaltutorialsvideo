@@ -1,24 +1,54 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { cpus } from 'node:os';
 import { bundle } from '@remotion/bundler';
-import { renderMedia, selectComposition } from '@remotion/renderer';
-import type { CaptionSegment } from '../audio/whisperxAligner.js';
-import type { ScenePlan } from '../domain.js';
-import { calculateDurationInFrames, compositionId, FPS } from './index.js';
+import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
+import type { TutorialVideoProps } from './TutorialVideo.js';
+import { compositionId, durationInFrames, FPS, thumbnailId } from './index.js';
 
-export interface RenderTutorialInput { scenes: ScenePlan[]; captions: CaptionSegment[]; title: string; outputPath: string; width?: number; height?: number; fps?: number; }
-export async function renderTutorial(input: RenderTutorialInput): Promise<{ outputPath: string; durationInFrames: number; seconds: number }> {
+export interface RenderInput { props: TutorialVideoProps; outputPath: string; thumbnailPath?: string; onProgress?: (fraction: number) => void; concurrency?: number }
+export interface RenderResult { outputPath: string; thumbnailPath?: string; durationInFrames: number; seconds: number }
+
+function browserExecutable(): string | undefined {
+  if (process.env.REMOTION_BROWSER_EXECUTABLE) return process.env.REMOTION_BROWSER_EXECUTABLE;
+  return ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].find(p => existsSync(p));
+}
+
+export async function renderTutorialVideo(input: RenderInput): Promise<RenderResult> {
   await mkdir(dirname(input.outputPath), { recursive: true });
-  const entry = resolve('src/remotion/entry.ts');
-  const serveUrl = await bundle({ entryPoint: entry, onProgress: () => undefined });
-  const props = { scenes: input.scenes, captions: input.captions, title: input.title };
-  const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
-  const composition = await selectComposition({ serveUrl, id: compositionId, inputProps: props, ...(browserExecutable ? { browserExecutable } : {}) });
-  const durationInFrames = calculateDurationInFrames(props);
-  const temp = `${input.outputPath}.part.mp4`;
-  await renderMedia({ serveUrl, composition: { ...composition, durationInFrames, fps: input.fps ?? FPS, width: input.width ?? 1920, height: input.height ?? 1080 }, inputProps: props, ...(browserExecutable ? { browserExecutable } : {}), codec: 'h264', audioCodec: 'aac', audioBitrate: '192k', pixelFormat: 'yuv420p', outputLocation: temp, overwrite: true });
-  await rename(temp, input.outputPath);
-  await rm(serveUrl, { recursive: true, force: true });
-  return { outputPath: input.outputPath, durationInFrames, seconds: durationInFrames / (input.fps ?? FPS) };
+  const serveUrl = await bundle({ entryPoint: resolve('src/remotion/entry.ts'), onProgress: () => undefined });
+  const browser = browserExecutable();
+  const common = { serveUrl, ...(browser ? { browserExecutable: browser } : {}), chromiumOptions: { gl: 'swangle' as const } };
+  try {
+    const composition = await selectComposition({ ...common, id: compositionId, inputProps: input.props });
+    const frames = durationInFrames(input.props);
+    const temp = `${input.outputPath}.part.mp4`;
+    await renderMedia({
+      ...common,
+      composition: { ...composition, durationInFrames: frames, fps: FPS, width: 1920, height: 1080 },
+      inputProps: input.props,
+      codec: 'h264',
+      muted: true,
+      pixelFormat: 'yuv420p',
+      crf: 20,
+      outputLocation: temp,
+      overwrite: true,
+      // Remotion defaults to half the cores; the GitHub runner renders ~1.5-2x faster using all of them.
+      concurrency: input.concurrency ?? (Number(process.env.RENDER_CONCURRENCY) || Math.max(1, cpus().length)),
+      onProgress: ({ progress }) => input.onProgress?.(progress),
+    });
+    await rename(temp, input.outputPath);
+    let thumbnailPath: string | undefined;
+    if (input.thumbnailPath) {
+      const code = input.props.script.scenes.find(s => s.kind === 'code');
+      const thumbProps = { title: input.props.script.title, ...(code && code.kind === 'code' ? { code: code.code, language: code.language } : {}), ...(input.props.brand ? { brand: input.props.brand } : {}) };
+      const thumb = await selectComposition({ ...common, id: thumbnailId, inputProps: thumbProps });
+      await renderStill({ ...common, composition: thumb, inputProps: thumbProps, output: input.thumbnailPath, imageFormat: 'jpeg', jpegQuality: 90, overwrite: true });
+      thumbnailPath = input.thumbnailPath;
+    }
+    return { outputPath: input.outputPath, ...(thumbnailPath ? { thumbnailPath } : {}), durationInFrames: frames, seconds: frames / FPS };
+  } finally {
+    await rm(serveUrl, { recursive: true, force: true });
+  }
 }

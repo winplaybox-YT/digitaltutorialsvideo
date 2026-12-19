@@ -1,0 +1,18 @@
+[00:00] Hi everyone, welcome back. In this video we will build a small Express API with Node.js and test it in the browser.
+[00:12] First, create a new folder for the project. Then run npm init -y to create the package.json file. Finally, install Express with npm install express.
+[00:41] Express is a minimal web framework for Node.js that makes routing and middleware simple. For example, you can answer a GET request in three lines.
+[01:05] Now open server.js and write the following code.
+```js
+const express = require('express');
+const app = express();
+
+app.get('/hello', (req, res) => {
+  res.json({ message: 'Hello world' });
+});
+
+app.listen(3000, () => console.log('Listening on 3000'));
+```
+[01:40] We import express and create the app. The get route on /hello returns a JSON message. Then app.listen starts the server on port 3000.
+[02:10] The request flows like this: Browser -> Express router -> Route handler -> JSON response.
+[02:40] What is the difference between res.send and res.json? res.send sends any body, like a string or a buffer. res.json always sets the JSON content type and serializes the object.
+[03:20] Run node server.js and open localhost 3000 slash hello in the browser to see the message.

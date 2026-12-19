@@ -11,10 +11,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
+        with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npm run check
       - run: npm test
       - run: npm run plan -- content/projects/example.json
+      - run: python3 -m py_compile scripts/kokoro_tts.py scripts/whisperx_align.py
+  smoke-render:
+    # Full render of the sample transcript with silent narration (no TTS model), plus one frame per scene for review.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-jetbrains-mono
+      - run: npm ci
+      - name: Render sample
+        env: { REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome }
+        run: npm run smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-render
+          retention-days: 7
+          path: |
+            output/smoke/final.mp4
+            output/smoke/thumbnail.jpg
+            output/smoke/frames/*.png
+            output/smoke/script.json
+            output/smoke/metadata.json

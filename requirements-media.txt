@@ -1,5 +1,7 @@
-# Install on a GitHub Actions Ubuntu runner or local worker.
-# Kokoro ONNX model/voices files are downloaded separately and referenced by env vars.
+# Installed by .github/workflows/studio.yml (and a local media worker).
+# Kokoro ONNX model/voices files are downloaded separately (see studio.yml) and referenced by KOKORO_MODEL_PATH / KOKORO_VOICES_PATH.
 kokoro-onnx>=0.4.0
 soundfile>=0.12.1
-whisperx>=3.3.1
+numpy>=1.26
+# Optional word-level alignment (ALIGNMENT=whisperx); not needed for the default timings from Kokoro.
+# whisperx>=3.3.1
