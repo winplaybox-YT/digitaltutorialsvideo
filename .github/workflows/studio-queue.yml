@@ -1,9 +1,11 @@
 name: studio-queue
 # Safety net: starts Digital Tutorial requests waiting in Creator (one render per channel at a time) when Creator
 # could not start the run itself (no GitHub token with actions: write on the API) or a run crashed.
+# Hourly, not every few minutes: this repo is private, so each run uses billed Actions minutes. Creator normally
+# starts a render itself the moment a request is queued; this only catches what it missed.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
