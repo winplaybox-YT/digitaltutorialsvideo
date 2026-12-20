@@ -20,6 +20,11 @@ on:
         required: false
         type: string
         default: ''
+      publish_via_creator_intelligence:
+        description: Publish through the Super Admin Creator Intelligence bridge
+        required: true
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -42,6 +47,11 @@ jobs:
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_DIGITAL_TUTORIALS }}
           YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
           YOUTUBE_PLAYLIST_ID: ${{ inputs.playlist_id }}
+          PUBLISH_VIA_CREATOR_INTELLIGENCE: ${{ inputs.publish_via_creator_intelligence && 'true' || 'false' }}
+          CREATOR_INTELLIGENCE_URL: ${{ secrets.CREATOR_INTELLIGENCE_URL }}
+          CREATOR_INTELLIGENCE_ACCESS_TOKEN: ${{ secrets.CREATOR_INTELLIGENCE_ACCESS_TOKEN }}
+          CREATOR_INTELLIGENCE_ADMIN_TOKEN: ${{ secrets.CREATOR_INTELLIGENCE_ADMIN_TOKEN }}
+          CREATOR_INTELLIGENCE_WORKSPACE_ID: ${{ secrets.CREATOR_INTELLIGENCE_WORKSPACE_ID }}
         run: npm run produce -- course "${{ inputs.project }}" ${{ inputs.upload && '--upload' || '' }} ${{ inputs.schedule != '' && format('--schedule={0}', inputs.schedule) || '' }}
       - uses: actions/upload-artifact@v4
         with: { name: digital-tutorial-course-output, path: output/ }
