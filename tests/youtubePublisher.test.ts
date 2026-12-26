@@ -46,6 +46,11 @@ describe('YouTube playlist publishing', () => {
       playlistId: 'PL-course',
     });
 
+    expect(youtubeApi.videos.insert).toHaveBeenCalledWith(expect.objectContaining({
+      requestBody: expect.objectContaining({
+        status: expect.objectContaining({ containsSyntheticMedia: false }),
+      }),
+    }));
     expect(youtubeApi.playlistItems.insert).toHaveBeenCalledWith({
       part: ['snippet'],
       requestBody: { snippet: { playlistId: 'PL-course', resourceId: { kind: 'youtube#video', videoId: 'video-1' } } },

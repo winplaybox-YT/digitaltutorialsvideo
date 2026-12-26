@@ -21,7 +21,7 @@ export async function runRequest(id: string, client = new CreatorClient(), outRo
   let produced: ProduceResult;
   try {
     produced = await produceTutorial({
-      title: req.title,
+      ...(req.title?.trim() ? { title: req.title } : {}),
       transcript: req.transcript,
       outDir: resolve(outRoot, id),
       ...(req.language ? { language: req.language } : {}),

@@ -34,7 +34,9 @@ export class YouTubePublisher {
       }
     }
     const scheduled = input.publishAt && Date.parse(input.publishAt) > Date.now() + 10 * 60_000;
-    const status: youtube_v3.Schema$VideoStatus = scheduled ? { privacyStatus: 'private', publishAt: new Date(input.publishAt!).toISOString() } : { privacyStatus: input.privacy ?? 'public' };
+    // Deterministic motion graphics plus synthetic narration are not realistic altered/synthetic media under
+    // YouTube's A/S disclosure policy, so the declaration is explicitly false rather than omitted.
+    const status: youtube_v3.Schema$VideoStatus & { containsSyntheticMedia?: boolean } = scheduled ? { privacyStatus: 'private', publishAt: new Date(input.publishAt!).toISOString(), containsSyntheticMedia: false } : { privacyStatus: input.privacy ?? 'public', containsSyntheticMedia: false };
     const uploaded = await this.yt.videos.insert({ part: ['snippet', 'status'], requestBody: { snippet: { title: input.metadata.title.slice(0, 100), description: input.metadata.description, tags: input.metadata.tags, categoryId: input.metadata.categoryId ?? '27', defaultLanguage: input.metadata.language ?? 'en', defaultAudioLanguage: input.metadata.language ?? 'en' }, status }, media: { mimeType: 'video/mp4', body: createReadStream(input.videoPath) } });
     const videoId = uploaded.data.id; if (!videoId) throw new Error('YouTube upload returned no video id');
     if (input.thumbnailPath) await this.yt.thumbnails.set({ videoId, media: { mimeType: 'image/jpeg', body: createReadStream(input.thumbnailPath) } });

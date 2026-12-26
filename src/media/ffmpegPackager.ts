@@ -11,7 +11,7 @@ export class FfmpegPackager {
   async package(input: FfmpegPackageInput): Promise<FfmpegPackageResult> {
     await mkdir(dirname(input.outputMp4), { recursive: true });
     const temp = `${input.outputMp4}.part.mp4`;
-    const audioFilter = input.normalize === false ? [] : ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000'];
+    const audioFilter = input.normalize === false ? [] : ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono'];
     await run(this.ffmpeg, ['-y', '-v', 'error', '-i', input.renderedVideo, '-i', input.narrationAudio, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', ...audioFilter, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', temp]);
     await rename(temp, input.outputMp4);
     await access(input.outputMp4);
