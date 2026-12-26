@@ -5,7 +5,7 @@ import { TutorialThumbnail, TutorialVideo, type TutorialVideoProps } from './Tut
 export const FPS = 30;
 export const compositionId = 'DigitalTutorial';
 export const thumbnailId = 'DigitalTutorialThumbnail';
-export const durationInFrames = (props: Pick<TutorialVideoProps, 'timings'>) => Math.max(FPS, Math.ceil(props.timings.duration * FPS) + Math.round(FPS * 0.5));
+export const durationInFrames = (props: Pick<TutorialVideoProps, 'timings'>, fps = FPS) => Math.max(fps, Math.ceil(props.timings.duration * fps) + Math.round(fps * 0.5));
 
 const sample: TutorialVideoProps = {
   script: { title: 'Digital Tutorial', summary: '', language: 'en', tags: [], scenes: [
