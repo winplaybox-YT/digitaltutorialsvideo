@@ -326,7 +326,7 @@ function smartTitleCase(text: string): string {
     const suffix = punctuation?.[3] ?? '';
     const lower = core.toLowerCase();
     if (!core) return word;
-    if (TECH_CASE[lower]) return prefix + TECH_CASE[lower] + suffix;
+    if (Object.prototype.hasOwnProperty.call(TECH_CASE, lower)) return prefix + TECH_CASE[lower] + suffix;
     if (ACRONYMS.has(lower)) return prefix + lower.toUpperCase() + suffix;
     if (/^[A-Z0-9.+#]+$/.test(core) && core.length <= 8) return prefix + core + suffix;
     if (/[a-z][A-Z]/.test(core) || core.includes('.') || core.includes('#')) return prefix + core + suffix;

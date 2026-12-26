@@ -14,6 +14,12 @@ describe('SEO metadata automation', () => {
     expect(title).toMatch(/tutorial/i);
   });
 
+  it('does not read inherited Object properties as technology casing', () => {
+    const title = deriveTitle('In this lesson we build a constructor for a small JavaScript class. The constructor stores the initial values and prepares the object for use.');
+    expect(title.toLowerCase()).not.toContain('native code');
+    expect(title.toLowerCase()).not.toContain('function object');
+  });
+
   it('builds complete metadata with maximum internal SEO and keyword checks', () => {
     const title = deriveTitle(sample);
     const script = planTutorial({ title, transcript: sample });
