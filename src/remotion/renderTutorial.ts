@@ -17,12 +17,12 @@ function browserExecutable(): string | undefined {
 
 export async function renderTutorialVideo(input: RenderInput): Promise<RenderResult> {
   await mkdir(dirname(input.outputPath), { recursive: true });
-  const serveUrl = await bundle({ entryPoint: resolve('src/remotion/entry.ts'), onProgress: () => undefined });
   const browser = browserExecutable();
   const scale = input.scale ?? Number(process.env.RENDER_SCALE || 1);
   if (!Number.isFinite(scale) || scale <= 0) throw new Error(`RENDER_SCALE must be a positive number, got ${process.env.RENDER_SCALE ?? scale}`);
   const fps = input.fps ?? Number(process.env.RENDER_FPS || FPS);
   if (!Number.isInteger(fps) || fps <= 0) throw new Error(`RENDER_FPS must be a positive integer, got ${process.env.RENDER_FPS ?? fps}`);
+  const serveUrl = await bundle({ entryPoint: resolve('src/remotion/entry.ts'), onProgress: () => undefined });
   const common = { serveUrl, ...(browser ? { browserExecutable: browser } : {}), chromiumOptions: { gl: 'swangle' as const } };
   try {
     const composition = await selectComposition({ ...common, id: compositionId, inputProps: input.props });
