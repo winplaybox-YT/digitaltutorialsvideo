@@ -35,6 +35,7 @@ const TECH_CASE: Record<string, string> = {
   'node.js': 'Node.js', nodejs: 'Node.js', javascript: 'JavaScript', typescript: 'TypeScript', express: 'Express', 'express api': 'Express API', 'rest api': 'REST API', 'express.js': 'Express.js', react: 'React', 'react.js': 'React.js', nextjs: 'Next.js', 'next.js': 'Next.js', vue: 'Vue', 'vue.js': 'Vue.js', python: 'Python', django: 'Django', flask: 'Flask', fastapi: 'FastAPI', mongodb: 'MongoDB', postgresql: 'PostgreSQL', mysql: 'MySQL', docker: 'Docker', kubernetes: 'Kubernetes', github: 'GitHub', firebase: 'Firebase', supabase: 'Supabase', tailwind: 'Tailwind', 'tailwind css': 'Tailwind CSS', vite: 'Vite', redis: 'Redis', flutter: 'Flutter', dart: 'Dart', java: 'Java', kotlin: 'Kotlin', rust: 'Rust', go: 'Go',
 };
 const STOP = new Set(['about', 'after', 'again', 'all', 'also', 'am', 'an', 'and', 'are', 'as', 'at', 'back', 'be', 'because', 'been', 'before', 'being', 'but', 'by', 'can', 'could', 'do', 'does', 'doing', 'down', 'each', 'every', 'for', 'from', 'get', 'go', 'going', 'had', 'has', 'have', 'he', 'here', 'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'let', 'lets', 'like', 'me', 'more', 'my', 'now', 'of', 'on', 'one', 'or', 'our', 'out', 'over', 'really', 'right', 'she', 'should', 'so', 'some', 'that', 'the', 'their', 'them', 'then', 'there', 'these', 'they', 'this', 'those', 'through', 'to', 'too', 'up', 'us', 'use', 'very', 'was', 'we', 'what', 'when', 'where', 'which', 'while', 'will', 'with', 'you', 'your', 'video', 'lesson', 'tutorial', 'course', 'today', 'welcome', 'hello', 'build', 'create', 'make', 'learn', 'using', 'first', 'small', 'simple', 'little', 'thing', 'things', 'way', 'need', 'want', 'going']);
+const TITLE_GENERIC = new Set([...MINOR, 'tutorial', 'tutorials', 'guide', 'guides', 'explained', 'explanation', 'course', 'lesson', 'lessons', 'walkthrough', 'beginner', 'beginners', 'complete', 'full', 'learn', 'learning', 'how', 'step', 'from', 'scratch', 'master', 'mastering', 'masterclass', 'quick', 'easy', 'simple', 'practical', 'introduction', 'intro', 'basics', 'fundamentals', 'digital', 'skills', 'coding', 'programming', 'using']);
 
 /** True when the operator left the title blank or kept the placeholder. */
 export function isGenericTitle(title: string | undefined): boolean {
@@ -84,6 +85,7 @@ export async function resolveVideoTitle(input: { transcript: string; title?: str
     );
     const candidate = parseAiTitle(raw);
     if (!candidate || candidate.length < 20 || candidate.length > 100 || /[<>]/.test(candidate) || CLICKBAIT.test(candidate)) return fallback;
+    if (unsupportedTitleTerms(candidate, `${excerpt}\n${input.title ?? ''}\n${primary}`).length) return fallback;
     const clean = smartTitleCase(candidate);
     return titleQuality(clean, primary) >= titleQuality(fallback, primary) ? clean : fallback;
   } catch {
@@ -300,6 +302,34 @@ function titleQuality(title: string, primary: string): number {
   if (FORMAT.test(title)) score += 2;
   if (/[<>]/.test(title) || CLICKBAIT.test(title) || title === title.toUpperCase()) score -= 5;
   return score;
+}
+
+function unsupportedTitleTerms(title: string, sourceText: string): string[] {
+  const sourceForms = new Set<string>();
+  for (const token of titleTokens(sourceText)) {
+    sourceForms.add(token);
+    sourceForms.add(wordStem(token));
+  }
+  const unsupported: string[] = [];
+  for (const token of titleTokens(title)) {
+    if (TITLE_GENERIC.has(token)) continue;
+    if (!/^\d+$/.test(token) && token.length <= 2) continue;
+    if (!sourceForms.has(token) && !sourceForms.has(wordStem(token))) unsupported.push(token);
+  }
+  return [...new Set(unsupported)];
+}
+
+function titleTokens(text: string): string[] {
+  return text.toLowerCase().match(/[a-z0-9]+(?:[.+#][a-z0-9]+)*|\d+/g) ?? [];
+}
+
+function wordStem(token: string): string {
+  if (token.includes('.') || token.includes('+') || token.includes('#')) return token;
+  if (token.length > 5 && token.endsWith('ies')) return `${token.slice(0, -3)}y`;
+  if (token.length > 6 && token.endsWith('ing')) return token.slice(0, -3);
+  if (token.length > 5 && token.endsWith('ed')) return token.slice(0, -2);
+  if (token.length > 5 && token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1);
+  return token;
 }
 
 function parseAiTitle(raw: string): string {

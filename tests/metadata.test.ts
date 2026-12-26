@@ -40,5 +40,6 @@ describe('SEO metadata automation', () => {
   it('uses a valid model title only when it is at least as strong as the deterministic fallback', async () => {
     await expect(resolveVideoTitle({ transcript: sample, complete: async () => '{"title":"Express API Tutorial: Build and Test with Node.js"}' })).resolves.toContain('Express API');
     await expect(resolveVideoTitle({ transcript: sample, complete: async () => 'not a useful title' })).resolves.toBe(deriveTitle(sample));
+    await expect(resolveVideoTitle({ transcript: sample, complete: async () => '{"title":"Express API Tutorial: Build and Deploy to AWS"}' })).resolves.toBe(deriveTitle(sample));
   });
 });
