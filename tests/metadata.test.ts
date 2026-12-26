@@ -41,5 +41,6 @@ describe('SEO metadata automation', () => {
     await expect(resolveVideoTitle({ transcript: sample, complete: async () => '{"title":"Express API Tutorial: Build and Test with Node.js"}' })).resolves.toContain('Express API');
     await expect(resolveVideoTitle({ transcript: sample, complete: async () => 'not a useful title' })).resolves.toBe(deriveTitle(sample));
     await expect(resolveVideoTitle({ transcript: sample, complete: async () => '{"title":"Express API Tutorial: Build and Deploy to AWS"}' })).resolves.toBe(deriveTitle(sample));
+    await expect(resolveVideoTitle({ transcript: sample, complete: async () => '{"title":"Express API Tutorial: Build and Test with NodeJS"}' })).resolves.toContain('Node.js');
   });
 });

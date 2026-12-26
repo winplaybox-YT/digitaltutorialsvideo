@@ -308,16 +308,24 @@ function titleQuality(title: string, primary: string): number {
 function unsupportedTitleTerms(title: string, sourceText: string): string[] {
   const sourceForms = new Set<string>();
   for (const token of titleTokens(sourceText)) {
-    sourceForms.add(token);
-    sourceForms.add(wordStem(token));
+    for (const form of canonicalTokenForms(token)) {
+      sourceForms.add(form);
+      sourceForms.add(wordStem(form));
+    }
   }
   const unsupported: string[] = [];
   for (const token of titleTokens(title)) {
     if (TITLE_GENERIC.has(token)) continue;
     if (!/^\d+$/.test(token) && token.length <= 2) continue;
-    if (!sourceForms.has(token) && !sourceForms.has(wordStem(token))) unsupported.push(token);
+    const supported = canonicalTokenForms(token).some(form => sourceForms.has(form) || sourceForms.has(wordStem(form)));
+    if (!supported) unsupported.push(token);
   }
   return [...new Set(unsupported)];
+}
+
+function canonicalTokenForms(token: string): string[] {
+  const canonical = Object.prototype.hasOwnProperty.call(TECH_CASE, token) ? TECH_CASE[token]!.toLowerCase() : token;
+  return [...new Set([token, canonical])];
 }
 
 function titleTokens(text: string): string[] {
