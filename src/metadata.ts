@@ -199,9 +199,8 @@ function seoKeywords(script: TutorialScript, title: string, primary: string): st
   return out.slice(0, 18);
 }
 
-function fitTags(keywords: string[]): string[] {
+export function fitTags(keywords: string[], budget = 470): string[] {
   const tags: string[] = [];
-  let budget = 470;
   for (const tag of keywords) {
     if (tags.length >= 15) break;
     const clean = tag.replace(/[<>,]/g, '').trim().slice(0, 60);
@@ -212,8 +211,10 @@ function fitTags(keywords: string[]): string[] {
   }
   if (tags.length < 10) {
     for (const filler of ['step by step tutorial', 'beginner coding', 'learn programming', 'tech tutorial', 'education']) {
-      if (tags.length >= 10 || tags.includes(filler)) continue;
+      const cost = filler.length + 3;
+      if (tags.length >= 10 || tags.includes(filler) || cost + 1 > budget) continue;
       tags.push(filler);
+      budget -= cost;
     }
   }
   return tags;

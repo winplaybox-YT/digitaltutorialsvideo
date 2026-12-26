@@ -69,15 +69,18 @@ describe('YouTube playlist publishing', () => {
 
     await new YouTubePublisher('{"refresh_token":"token","client_id":"id","client_secret":"secret"}').publish({
       videoPath: 'README.md',
-      metadata: { title: 'Shared generated title', description: '', tags: ['express api'] },
+      metadata: { title: 'Shared generated title', description: '', tags: [...Array.from({ length: 12 }, (_, i) => `${'x'.repeat(58)}${i}`), 'express api'] },
       idempotencyKey: 'course:lesson-b',
     });
 
     expect(youtubeApi.videos.insert).toHaveBeenCalledWith(expect.objectContaining({
       requestBody: expect.objectContaining({
-        snippet: expect.objectContaining({ tags: ['express api', tag('course:lesson-b')] }),
+        snippet: expect.objectContaining({ tags: expect.arrayContaining(['express api', tag('course:lesson-b')]) }),
       }),
     }));
+    const sentTags = youtubeApi.videos.insert.mock.calls[0]?.[0].requestBody.snippet.tags as string[];
+    const estimatedCost = sentTags.reduce((total, item) => total + item.length + (item.includes(' ') ? 3 : 1), 0);
+    expect(estimatedCost).toBeLessThanOrEqual(470);
   });
 
   it('recognises a keyed rerun and a pre-upgrade upload by its legacy lesson title', async () => {

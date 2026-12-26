@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { google, type youtube_v3 } from 'googleapis';
+import { fitTags } from '../metadata.js';
 
 export interface YouTubeMetadata { title: string; description: string; tags: string[]; categoryId?: string; language?: string; }
 export interface YouTubePlaylist { id: string; title: string; }
@@ -47,7 +48,7 @@ export class YouTubePublisher {
     // Deterministic motion graphics plus synthetic narration are not realistic altered/synthetic media under
     // YouTube's A/S disclosure policy, so the declaration is explicitly false rather than omitted.
     const status: youtube_v3.Schema$VideoStatus & { containsSyntheticMedia?: boolean } = scheduled ? { privacyStatus: 'private', publishAt: new Date(input.publishAt!).toISOString(), containsSyntheticMedia: false } : { privacyStatus: input.privacy ?? 'public', containsSyntheticMedia: false };
-    const uploaded = await this.yt.videos.insert({ part: ['snippet', 'status'], requestBody: { snippet: { title: input.metadata.title.slice(0, 100), description: input.metadata.description, tags: keyTag ? [...input.metadata.tags, keyTag] : input.metadata.tags, categoryId: input.metadata.categoryId ?? '27', defaultLanguage: input.metadata.language ?? 'en', defaultAudioLanguage: input.metadata.language ?? 'en' }, status }, media: { mimeType: 'video/mp4', body: createReadStream(input.videoPath) } });
+    const uploaded = await this.yt.videos.insert({ part: ['snippet', 'status'], requestBody: { snippet: { title: input.metadata.title.slice(0, 100), description: input.metadata.description, tags: keyTag ? [...fitTags(input.metadata.tags, 470 - keyTag.length - 1), keyTag] : fitTags(input.metadata.tags), categoryId: input.metadata.categoryId ?? '27', defaultLanguage: input.metadata.language ?? 'en', defaultAudioLanguage: input.metadata.language ?? 'en' }, status }, media: { mimeType: 'video/mp4', body: createReadStream(input.videoPath) } });
     const videoId = uploaded.data.id; if (!videoId) throw new Error('YouTube upload returned no video id');
     if (input.thumbnailPath) await this.yt.thumbnails.set({ videoId, media: { mimeType: 'image/jpeg', body: createReadStream(input.thumbnailPath) } });
     if (input.playlistId) await this.ensureInPlaylist(videoId, input.playlistId);
