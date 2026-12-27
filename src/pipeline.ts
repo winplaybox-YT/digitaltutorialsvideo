@@ -30,7 +30,7 @@ export async function produceLesson(project: Project, lesson: Lesson, options: P
       if (!workspaceId) throw new Error('CREATOR_INTELLIGENCE_WORKSPACE_ID is required when Creator Intelligence publishing is enabled');
       published = await new CreatorIntelligencePublisher().publish({ videoPath: produced.files.video, thumbnailPath: produced.files.thumbnail, workspaceId, channelId: project.channel.id, title: metadata.title, description: metadata.description, tags: metadata.tags, ...(scheduled ? { scheduledAt: scheduled } : {}), privacyStatus: lesson.youtube.privacy, ...(options.playlistId ? { playlistId: options.playlistId } : {}), idempotencyKey: `${project.id}:${lesson.id}` });
     } else {
-      published = await new YouTubePublisher().publish({ videoPath: produced.files.video, thumbnailPath: produced.files.thumbnail, metadata, ...(scheduled ? { publishAt: scheduled } : {}), privacy: lesson.youtube.privacy, ...(options.playlistId ? { playlistId: options.playlistId } : {}) });
+      published = await new YouTubePublisher().publish({ videoPath: produced.files.video, thumbnailPath: produced.files.thumbnail, metadata, ...(scheduled ? { publishAt: scheduled } : {}), privacy: lesson.youtube.privacy, ...(options.playlistId ? { playlistId: options.playlistId } : {}), idempotencyKey: `${project.id}:${lesson.id}`, legacyTitle: lesson.title });
     }
   }
   const manifest = { projectId: project.id, lessonId: lesson.id, seconds: produced.seconds, chapters: produced.chapters, metadata: produced.metadata, files: produced.files, narration: produced.narration, ...(published ? { published } : {}) };

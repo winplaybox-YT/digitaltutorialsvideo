@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { produceTutorial } from '../src/produce.js';
 
 const out = resolve('output/smoke');
-const result = await produceTutorial({ title: 'Build your first Express API', transcript: readFileSync('content/samples/express-api.txt', 'utf8'), outDir: out, narrator: 'silent', playlistTitle: 'Node.js for beginners', onProgress: (p, pct, d) => console.log(`${p} ${pct}% ${d ?? ''}`) });
+const result = await produceTutorial({ transcript: readFileSync('content/samples/express-api.txt', 'utf8'), outDir: out, narrator: 'silent', playlistTitle: 'Node.js for beginners', onProgress: (p, pct, d) => console.log(`${p} ${pct}% ${d ?? ''}`) });
 const timings = JSON.parse(readFileSync(resolve(out, 'narration.wav.timings.json'), 'utf8')) as { segments: { id: string; start: number; end: number }[] };
 mkdirSync(resolve(out, 'frames'), { recursive: true });
 for (const seg of timings.segments) {

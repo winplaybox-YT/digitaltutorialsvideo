@@ -12,7 +12,8 @@ export const CHUNK = 16 * 1024 * 1024;
 export const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export interface CreatorTutorialRequest {
-  title: string;
+  /** Optional seed; the runner generates the final SEO title when it is blank. */
+  title?: string;
   transcript: string;
   language?: string;
   playlist_title?: string | null;
@@ -67,7 +68,7 @@ export class CreatorClient {
 
   async request(id: string): Promise<CreatorTutorialRequest> {
     const body = (await (await this.call('GET', `/v1/tutorials-runner/requests/${id}`)).json()) as { request: CreatorTutorialRequest };
-    if (!body.request?.title || !body.request?.transcript) throw new Error('Creator returned an incomplete request');
+    if (!body.request?.transcript) throw new Error('Creator returned an incomplete request');
     return body.request;
   }
 

@@ -31,11 +31,11 @@ Narration is synthesised scene by scene (`scripts/kokoro_tts.py --segments-json`
 ```bash
 npm install
 npm run check && npm test
-npm run tutorial -- content/samples/express-api.txt --title="Build your first Express API" --plan-only   # see the scene plan
+npm run tutorial -- content/samples/express-api.txt --plan-only   # auto-title + scene plan; --title="..." is only an optional seed
 npm run smoke                       # full render with silent narration (needs Chrome + FFmpeg)
 # real narration:
 pip install -r requirements-media.txt   # + Kokoro model files, see studio.yml
-KOKORO_MODEL_PATH=... KOKORO_VOICES_PATH=... npm run tutorial -- my-transcript.txt --title="..."
+KOKORO_MODEL_PATH=... KOKORO_VOICES_PATH=... npm run tutorial -- my-transcript.txt
 ```
 
 ## Product flow
@@ -44,7 +44,7 @@ KOKORO_MODEL_PATH=... KOKORO_VOICES_PATH=... npm run tutorial -- my-transcript.t
 2. Paste one lesson transcript at a time and confirm the transcript is original, licensed, public-domain, or permission-granted.
 3. Plan scenes deterministically: hook, concepts/code, recap, and CTA.
 4. Generate Kokoro narration, align words with WhisperX (Whisper fallback), render graphics and code with Remotion, and mux with FFmpeg.
-5. Run QA and create the publishing metadata. When uploading, optionally select an existing YouTube playlist; leaving it blank does not add the video to a selected playlist.
+5. Run QA and create the publishing metadata. The transcript produces the final title automatically (a supplied title is only a seed); metadata includes title, description, keywords, exactly three hashtags, YouTube tags, chapters, and deterministic internal `seoScore` / `keywordScore` checks. When uploading, optionally select an existing YouTube playlist; leaving it blank does not add the video to a selected playlist.
 
 ## Production pipeline
 
@@ -55,7 +55,7 @@ The implemented adapters are:
 - `src/remotion/TutorialComposition.tsx`: code/tutorial scene composition with timed captions.
 - `src/remotion/renderTutorial.ts`: headless Remotion bundling and H.264 rendering.
 - `src/media/ffmpegPackager.ts`: final MP4 muxing, AAC audio normalization and poster-frame extraction.
-- `src/publish/youtubePublisher.ts`: OAuth upload, title-based idempotency, thumbnail upload and future `publishAt` scheduling.
+- `src/publish/youtubePublisher.ts`: OAuth upload, title-based idempotency, thumbnail upload, future `publishAt` scheduling, and explicit `containsSyntheticMedia: false` because these deterministic motion graphics are not realistic altered/synthetic media.
 - `src/youtubePlaylists.ts`: lists the connected channel's YouTube playlists and provides an optional terminal selector.
 - `src/pipeline.ts`: sequential lesson production and complete-course publishing.
 

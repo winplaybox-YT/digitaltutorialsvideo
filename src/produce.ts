@@ -6,12 +6,13 @@ import { KokoroNarrator, SilentNarrator, type NarrationResult } from './audio/ko
 import { captionsFromTimings, chapters as buildChapters, toSrt, toVtt } from './captions.js';
 import { renderTutorialVideo } from './remotion/renderTutorial.js';
 import { FfmpegPackager } from './media/ffmpegPackager.js';
-import { buildMetadata, type VideoMetadata } from './metadata.js';
+import { buildMetadata, isGenericTitle, resolveVideoTitle, type VideoMetadata } from './metadata.js';
 import type { TutorialScript } from './script.js';
 
 export type Phase = 'plan' | 'audio' | 'captions' | 'render' | 'package' | 'done';
 export interface ProduceInput {
-  title: string;
+  /** Optional seed; blank/generic means the title is derived from the transcript automatically. */
+  title?: string;
   transcript: string;
   outDir: string;
   language?: string;
@@ -40,16 +41,20 @@ export async function produceTutorial(input: ProduceInput): Promise<ProduceResul
   await mkdir(out, { recursive: true });
   const report = (phase: Phase, pct: number, detail?: string) => input.onProgress?.(phase, Math.round(pct), detail);
 
-  report('plan', 2, 'Planning scenes');
+  report('plan', 2, 'Creating the SEO title');
+  const title = await resolveVideoTitle({ transcript: input.transcript, ...(input.title ? { title: input.title } : {}), ...(input.complete ? { complete: input.complete } : {}) });
   let script = input.script;
   let enrichment: EnrichReport | undefined;
-  const planInput = { title: input.title, transcript: input.transcript, ...(input.language ? { language: input.language } : {}), outro: input.nextUp ? { nextUp: input.nextUp } : {} };
+  const planInput = { title, transcript: input.transcript, ...(input.language ? { language: input.language } : {}), outro: input.nextUp ? { nextUp: input.nextUp } : {} };
   if (!script && input.complete) {
     const enriched = await enrichTutorial(planInput, input.complete, (done, total) => report('plan', 2 + (done / total) * 13, `AI scene plan ${done}/${total}`));
     script = enriched.script;
     enrichment = enriched.report;
   }
   script ??= planTutorial(planInput);
+  if (!input.script || isGenericTitle(script.title) || input.title) {
+    script = { ...script, title, scenes: script.scenes.map(scene => scene.kind === 'title' ? { ...scene, title } : scene) };
+  }
   const scriptPath = resolve(out, 'script.json');
   await writeFile(scriptPath, JSON.stringify(script, null, 2) + '\n');
 

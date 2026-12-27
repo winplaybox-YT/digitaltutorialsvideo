@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { youtubeApi } = vi.hoisted(() => ({
@@ -46,10 +47,61 @@ describe('YouTube playlist publishing', () => {
       playlistId: 'PL-course',
     });
 
+    expect(youtubeApi.videos.insert).toHaveBeenCalledWith(expect.objectContaining({
+      requestBody: expect.objectContaining({
+        status: expect.objectContaining({ containsSyntheticMedia: false }),
+      }),
+    }));
     expect(youtubeApi.playlistItems.insert).toHaveBeenCalledWith({
       part: ['snippet'],
       requestBody: { snippet: { playlistId: 'PL-course', resourceId: { kind: 'youtube#video', videoId: 'video-1' } } },
     });
+  });
+
+  it('does not reuse another lesson that only shares the generated title', async () => {
+    const tag = (key: string) => `dt-${createHash('sha256').update(key).digest('hex').slice(0, 20)}`;
+    youtubeApi.channels.list.mockResolvedValue({ data: { items: [{ contentDetails: { relatedPlaylists: { uploads: 'uploads' } } }] } });
+    youtubeApi.playlistItems.list.mockResolvedValue({ data: { items: [{ snippet: { title: 'Shared generated title', resourceId: { videoId: 'video-a' } } }] } });
+    youtubeApi.videos.list.mockImplementation(({ id }: { id?: string[] }) => Promise.resolve(id?.includes('video-a')
+      ? { data: { items: [{ id: 'video-a', snippet: { tags: [tag('course:lesson-a')] } }] } }
+      : { data: { items: [{ status: { privacyStatus: 'private' } }] } }));
+    youtubeApi.videos.insert.mockResolvedValue({ data: { id: 'video-b' } });
+
+    await new YouTubePublisher('{"refresh_token":"token","client_id":"id","client_secret":"secret"}').publish({
+      videoPath: 'README.md',
+      metadata: { title: 'Shared generated title', description: '', tags: [...Array.from({ length: 12 }, (_, i) => `${'x'.repeat(58)}${i}`), 'express api'] },
+      idempotencyKey: 'course:lesson-b',
+    });
+
+    expect(youtubeApi.videos.insert).toHaveBeenCalledWith(expect.objectContaining({
+      requestBody: expect.objectContaining({
+        snippet: expect.objectContaining({ tags: expect.arrayContaining(['express api', tag('course:lesson-b')]) }),
+      }),
+    }));
+    const sentTags = youtubeApi.videos.insert.mock.calls[0]?.[0].requestBody.snippet.tags as string[];
+    const estimatedCost = sentTags.reduce((total, item) => total + item.length + (item.includes(' ') ? 3 : 1), 0);
+    expect(estimatedCost).toBeLessThanOrEqual(470);
+  });
+
+  it('recognises a keyed rerun and a pre-upgrade upload by its legacy lesson title', async () => {
+    const key = 'course:lesson-a';
+    const tag = `dt-${createHash('sha256').update(key).digest('hex').slice(0, 20)}`;
+    youtubeApi.channels.list.mockResolvedValue({ data: { items: [{ contentDetails: { relatedPlaylists: { uploads: 'uploads' } } }] } });
+    youtubeApi.playlistItems.list
+      .mockResolvedValueOnce({ data: { items: [{ snippet: { title: 'Shared generated title', resourceId: { videoId: 'video-a' } } }] } })
+      .mockResolvedValueOnce({ data: { items: [{ snippet: { title: 'Manual lesson title', resourceId: { videoId: 'video-legacy' } } }] } });
+    youtubeApi.videos.list
+      .mockResolvedValueOnce({ data: { items: [{ id: 'video-a', snippet: { tags: [tag] } }] } })
+      .mockResolvedValueOnce({ data: { items: [{ status: { privacyStatus: 'private' } }] } })
+      .mockResolvedValueOnce({ data: { items: [] } })
+      .mockResolvedValueOnce({ data: { items: [{ status: { privacyStatus: 'private' } }] } });
+
+    const publisher = new YouTubePublisher('{"refresh_token":"token","client_id":"id","client_secret":"secret"}');
+    await expect(publisher.publish({ videoPath: 'README.md', metadata: { title: 'Shared generated title', description: '', tags: [] }, idempotencyKey: key }))
+      .resolves.toMatchObject({ videoId: 'video-a', reused: true });
+    await expect(publisher.publish({ videoPath: 'README.md', metadata: { title: 'New generated title', description: '', tags: [] }, idempotencyKey: key, legacyTitle: 'Manual lesson title' }))
+      .resolves.toMatchObject({ videoId: 'video-legacy', reused: true });
+    expect(youtubeApi.videos.insert).not.toHaveBeenCalled();
   });
 
   it('does not add the upload to a playlist when none is selected', async () => {

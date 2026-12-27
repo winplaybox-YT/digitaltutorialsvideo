@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-jetbrains-mono
       - run: npm ci
       - name: Render sample
-        env: { REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome }
+        env: { REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome, RENDER_SCALE: 0.5, RENDER_FPS: 15 }
         run: npm run smoke
       - uses: actions/upload-artifact@v4
         if: always()
